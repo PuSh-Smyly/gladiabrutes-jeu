@@ -1,0 +1,11 @@
+Sons de « Sable et gnons » : origine des enregistrements
+Tous sont sous licence CC0 1.0 (domaine public) : usage libre, même commercial, sans obligation de citer. On remercie quand même.
+- Kenney (kenney.nl) : chocs, pas, métal, bois, cuir, livres. Paquet npm « game-sound-effects ».
+- Auteurs d'OpenGameArt et de Freesound (jeu FSD50K) : foule, applaudissements, chaînes, animaux, bulles, vaisselle. Même paquet, liste dans son fichier more-sounds.json.
+- Freesound, via le paquet npm « sfxbrew » (samples/CREDITS.md) : épées (Fenodyrie), boucliers (PixelsphereStudios), chutes (SoundDesignForYou, nhill2003, alegemaate), coups (G40X, NearTheAtmoshphere, Kinoton, nebulasnails, stuniverso), souffles (saturdaysoundguy, Nightflame), flèches (cyoung510), tambour (sazanami12).
+- Versilian Studios, VSCO 2 Community Edition : cors, trompettes, trombones, harpe, violoncelles, timbales.
+- Team Forbidden, Warfork (éléments CC0) : voix des gladiateurs et du public.
+- Ben Burnes : couteaux de cuisine, melon.
+Voix, Warfork et Ben Burnes : dépôt GitHub lavenderdotpet/CC0-Public-Domain-Sounds.
+Les musiques et les montages ont été composés pour ce jeu.
+- Animaux (sons/betes.mp3) : aboiements, rugissements et sifflements d'OpenGameArt, hurlement de loup de Freesound (paquet « game-sound-effects »), grognements « angerdog » et créature « roar_06 » du dépôt lavenderdotpet/CC0-Public-Domain-Sounds.

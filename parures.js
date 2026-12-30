@@ -1,0 +1,42 @@
+/* Tenues de guerre de « Sable et gnons » : récompenses des saisons de clans, portées par les gladiateurs. Purement décoratif, aucun effet en combat.
+   Mode d'emploi. Un gladiateur porte g.cos = {t:tête, d:dos, a:aura, c:cadre, n:titre, b:blason du clan (pour l'étendard)}, chaque valeur étant un identifiant de PARURES.objets.
+   Ajouter un objet : une fiche dans objets, puis son modèle dans TETES (repère de la tête, sommet du crâne à y = 11,9, visage vers +z) ou DOS (repère du buste, épaules à y = 7,8, dos vers -z).
+   Moteur : F.orne(cos) dans moteur3d.js. */
+window.PARURES=(()=>{
+const T=THREE,PI=Math.PI,OR='#dca437',ACIER='#b7c5cf',SOMBRE='#66747f',V=(x,y,z)=>new T.Vector3(x,y,z);
+// emplacement : t tête, d dos, a aura, c cadre du portrait, n titre
+const objets={
+ laurier:{p:'t',n:'Couronne de laurier',rar:2},cornes:{p:'t',n:'Cornes de braise',rar:1},givre:{p:'t',n:'Diadème de givre',rar:1},panache:{p:'t',n:'Panache des tempêtes',rar:1},champion:{p:'t',n:'Couronne du champion',rar:2},
+ etendard:{p:'d',n:'Étendard du clan',rar:2},lames:{p:'d',n:'Lames croisées',rar:1},ailesG:{p:'d',n:'Ailes de givre',rar:2,col:['#cfeefa','#8cc7e6','#5f9cc4']},ailesO:{p:'d',n:'Ailes d’or',rar:2,col:['#ffe08a','#dca437','#a8702a']},
+ capeR:{p:'d',n:'Cape des lauriers',rar:1,cape:['#8f1f35','#dca437']},capeC:{p:'d',n:'Cape de cendre',rar:1,cape:['#3a333c','#e2622a']},capeG:{p:'d',n:'Cape de fourrure',rar:1,cape:['#4f86ad','#eef3f6'],col:1},capeT:{p:'d',n:'Cape d’orage',rar:1,cape:['#46307d','#ffd257']},
+ auraO:{p:'a',n:'Aura dorée',rar:1,c:['#ffd257','#ffb13c']},auraF:{p:'a',n:'Aura de braises',rar:2,c:['#ff7a2c','#e0301e']},auraG:{p:'a',n:'Aura de givre',rar:1,c:['#bdf0ff','#5cb8ec']},auraT:{p:'a',n:'Aura d’orage',rar:2,c:['#d9b3ff','#7d4fe0']},
+ cadreL:{p:'c',n:'Cadre aux lauriers',rar:0},cadreB:{p:'c',n:'Cadre de braise',rar:0},cadreG:{p:'c',n:'Cadre de givre',rar:0},cadreT:{p:'c',n:'Cadre des tempêtes',rar:0},cadreP:{p:'c',n:'Cadre du podium',rar:2},
+ titreL:{p:'n',n:'Bras du clan',rar:0},titreB:{p:'n',n:'Cœur de braise',rar:0},titreG:{p:'n',n:'Sang-froid',rar:0},titreT:{p:'n',n:'Voix du tonnerre',rar:0},titreD:{p:'n',n:'Pilier des clans',rar:0},titreP:{p:'n',n:'Terreur du podium',rar:1},titreC:{p:'n',n:'Légende des clans',rar:2}};
+// ---------- modèles de tête
+const cz=.62,rond=(A,r,y,e,col,mat)=>A.anneau(r,e,[0,y,cz],PI/2,0,col,mat,{n:40,e:[1,1.12,1]}),autour=(r,y,a)=>[Math.sin(a)*r,y,cz+Math.cos(a)*r*1.12];
+const TETES={
+ laurier:A=>{rond(A,1.56,10.95,.07,'#a8702a','or');for(const s of[-1,1])for(let i=0;i<11;i++){const a=s*(.16+i*.262),p=autour(1.62,10.95+Math.sin(i*.29)*.12,a),q=new T.Quaternion().setFromEuler(new T.Euler(-.42,a,s*(-1.02+(i%2)*.75),'YXZ'));
+  A.lame([[[0,0],[.01,0],.03],[[-.21,.28],[.21,.28],.07],[[-.23,.6],[.23,.6],.06],[[0,1.12],[.01,1.12],0]],i%2?OR:'#f0c558',{mat:'or',b:.48,lisse:2,M:new T.Matrix4().compose(V(...p),q,V(1,1,1))})}A.boule(.2,0,11,cz+1.84,'#b3242c','mat')},
+ cornes:A=>{rond(A,1.54,10.85,.17,'#5b2c1c','cuir');for(const a of[-.6,0,.6])A.boule(.17,...autour(1.7,10.85,a),OR,'or');for(const s of[-1,1]){const pts=[[1.45,10.95,cz],[2.3,11.15,cz+.1],[2.95,11.9,cz+.3],[3.05,12.9,cz+.5],[2.7,13.75,cz+.6]].map(p=>[p[0]*s,p[1],p[2]]);const c=new T.CatmullRomCurve3(pts.map(p=>V(...p)));for(let i=0;i<12;i++){const u=i/12,p=c.getPoint(u),d=c.getTangent(u);A.geo(new T.CylinderGeometry(.42*(1-u-.083)+.03,.42*(1-u)+.03,.42,10),u>.72?'#ff8a3c':u>.45?'#b8492a':'#e8d6b4','mat',new T.Matrix4().compose(p,new T.Quaternion().setFromUnitVectors(V(0,1,0),d),V(1,1,1)))}A.anneau(.46,.09,[s*1.72,11.0,cz],0,PI/2,OR,'or')}},
+ givre:A=>{rond(A,1.54,10.8,.12,'#e4f4fb','acier');for(let i=-4;i<=4;i++){const h=2.1-Math.abs(i)*.33,p=autour(1.52,10.85,i*.34);A.cone(.27,h,[p[0],p[1]+h/2,p[2]],[p[0]*.13,1,(p[2]-cz)*.13],i%2?'#7cc4e8':'#c8effc','acier',4)}A.boule(.27,0,10.85,cz+1.76,'#2f78c4','acier',[.8,1.15,.6])},
+ panache:A=>{rond(A,1.54,10.85,.15,'#46307d','mat');rond(A,1.56,11.02,.05,OR,'or');rond(A,1.56,10.68,.05,OR,'or');A.boule(.32,0,10.9,cz+1.76,OR,'or');for(let i=-3;i<=3;i++){const c=['#ffd257','#7d4fe0','#5a36b4','#7d4fe0'][Math.abs(i)],l=3.4-Math.abs(i)*.42,M=new T.Matrix4().compose(V(i*.16,11.0,cz+1.5-Math.abs(i)*.05),new T.Quaternion().setFromEuler(new T.Euler(-.42,0,-i*.27)),V(1,1,1));A.lame([[[-.07,0],[.07,0],.06],[[-.26,l*.4],[.26,l*.4],.09],[[-.40,l*.78],[.40,l*.78],.08],[[-.02,l],[.02,l],.02]],c,{mat:'corde',b:.46,lisse:4,M})}},
+ champion:A=>{const n=9;A.tour([[1.46,11.05],[1.56,11.05],[1.64,11.7],[1.54,11.7]],OR,'or',{n:36,p:[0,0,cz],e:[1,1,1.12]});rond(A,1.58,11.1,.09,'#ffe08a','or');for(let i=0;i<n;i++){const a=i/n*2*PI,p=autour(1.6,11.65,a),c=autour(1.62,11.38,a);A.cone(.34,1.25,[p[0]*1.03,12.15,p[2]],[p[0]*.08,1,(p[2]-cz)*.08],OR,'or',4);A.boule(.17,p[0]*1.09,12.8,cz+(p[2]-cz)*1.09,'#ffe08a','or');A.boule(.17,...c,i%2?'#2f78c4':'#b3242c','acier')}}};
+// ---------- modèles de dos
+const plume=(A,s,x,y,z,ang,l,w,col,mat)=>A.lame([[[-w*.35,0],[w*.35,0],.07],[[-w*.5,l*.35],[w*.5,l*.35],.09],[[-w*.46,l*.75],[w*.46,l*.75],.07],[[-.05,l],[.05,l],.02]],col,{mat,b:.46,lisse:3,M:new T.Matrix4().compose(V(s*x,y,z),new T.Quaternion().setFromEuler(new T.Euler(-.16,s*.30,-s*ang,'YXZ')),V(1,1,1))});
+const ailes=(cols,mat)=>A=>{for(const s of[-1,1]){for(const[n,l0,w,dz,c]of[[9,8.6,1.35,0,cols[2]],[8,5.6,1.15,.16,cols[1]],[6,3.1,.95,.30,cols[0]],[8,5.6,1.15,-.16,cols[1]],[6,3.1,.95,-.30,cols[0]]])for(let i=0;i<n;i++){const u=i/(n-1);plume(A,s,.85+(1-u)*1.9,6.4+(1-u)*1.9,dz-.45,.62+u*1.65,l0*(1-.42*u),w,c,mat)}A.tuyau([[s*.6,5.6,-.1],[s*1.3,7.2,-.1],[s*2.6,8.5,-.2],[s*3.6,9.7,-.35]],.3,cols[0],mat,16)}A.boule(.6,0,6.1,-.05,cols[1],mat,[1,1.3,.6])};
+// b : blason du clan, couleurs déjà choisies {c1,c2,c3,e} et dessin de l'emblème en polygones (poly, voir clans.js)
+const DOS={
+ etendard:b=>A=>{const c1=b?.c1||'#d92b45',c2=b?.c2||'#7a1530',c3=b?.c3||'#ffe29a';A.hampe(1.5,15,.15,'#81502c');A.cone(.3,1,[0,15.4,0],[0,1,0],OR,'or');A.cyl(.13,.13,-2.7,2.7,OR,'or',{p:[0,14.4,0],r:[0,0,PI/2]});for(const s of[-1,1])A.boule(.24,s*2.75,14.4,0,OR,'or');
+  const f=[],n=10,X=x=>x*5-2.5,Y=(x,y)=>14.3-y*(7.2+(Math.abs(x-.5)<.5?Math.abs(x-.5)*1.8:.9));const g=new T.PlaneGeometry(1,1,n,n),P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i)+.5,y=.5-P.getY(i);P.setXYZ(i,X(x),Y(x,y),-.22)}g.computeVertexNormals();A.geo(g,c1,'mat');
+  for(const[a,b2]of[[0,.09],[.91,1]]){const h=new T.PlaneGeometry(1,1,1,n),Q=h.attributes.position;for(let i=0;i<Q.count;i++){const x=a+(Q.getX(i)+.5)*(b2-a),y=.5-Q.getY(i);Q.setXYZ(i,X(x),Y(x,y),-.22)}for(const z of[.03,-.03])A.geo(h.clone(),c2,'mat',new T.Matrix4().makeTranslation(0,0,z))}
+  for(const[pts,q]of b?.poly||[]){const sh=new T.Shape();pts.forEach((p,i)=>sh[i?'lineTo':'moveTo'](p[0]*.17,-p[1]*.17));for(const s of[1,-1])A.geo(new T.ShapeGeometry(sh),q?c1:c3,'mat',new T.Matrix4().makeTranslation(0,10.7,-.22+s*(.07+(q?.03:0))))}
+  A.boite(0,5.4,.15,1.3,.5,.3,'#64351b','cuir')},
+ lames:()=>A=>{for(const s of[-1,1]){const M=new T.Matrix4().compose(V(0,5.6,-.15-s*.14),new T.Quaternion().setFromEuler(new T.Euler(0,0,s*2.45)),V(1,1,1)),at=(f)=>{const k=A.p.length,j=A.n.length;f();const m3=new T.Matrix3().getNormalMatrix(M),v=V(0,0,0);for(let i=k;i<A.p.length;i+=3){v.set(A.p[i],A.p[i+1],A.p[i+2]).applyMatrix4(M);A.p[i]=v.x;A.p[i+1]=v.y;A.p[i+2]=v.z}for(let i=j;i<A.n.length;i+=3){v.set(A.n[i],A.n[i+1],A.n[i+2]).applyMatrix3(m3).normalize();A.n[i]=v.x;A.n[i+1]=v.y;A.n[i+2]=v.z}};
+   at(()=>{A.lame([[[-.42,-4.4],[.42,-4.4],.13],[[-.46,0],[.46,0],.13],[[-.40,4.6],[.40,4.6],.1],[[0,6.6],[.01,6.6],0]],ACIER,{b:.4,lisse:3});A.boite(0,-4.6,0,2.3,.36,.42,OR,'or');A.cyl(.2,.2,-6.6,-4.7,'#64351b','cuir');A.boule(.38,0,-6.8,0,OR,'or');A.boite(0,-1.2,0,1.1,.7,.34,'#64351b','cuir')})}A.boule(.55,0,5.6,-.42,OR,'or',[1,1,.5])},
+ ailesG:()=>ailes(objets.ailesG.col,'acier'),ailesO:()=>ailes(objets.ailesO.col,'or'),
+};
+const cle=(k,b)=>k==='etendard'&&b?'cos:etendard:'+[b.c1,b.c2,b.c3,b.e].join():'cos:'+k;
+const modele=(k,b)=>{const o=objets[k];if(!o)return null;const id=cle(k,b);ARMES3D.OBJ[id]||=o.p==='t'?TETES[k]:DOS[k]?.(b);return ARMES3D.OBJ[id]?ARMES3D.objet(id).g:null};
+// garde seulement ce qui existe (données venues d'ailleurs)
+const propre=c=>{const o={};if(c&&typeof c==='object')for(const p of'tdacn')if(objets[c[p]]?.p===p)o[p]=c[p];if(o.d==='etendard'&&c.b&&typeof c.b==='object')o.b=c.b;return Object.keys(o).length?o:undefined};
+return{objets,modele,propre,PLACES:{t:'Tête',d:'Dos',a:'Aura',c:'Cadre du portrait',n:'Titre'}}})();
