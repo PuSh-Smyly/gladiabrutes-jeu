@@ -50,8 +50,9 @@ const AGE=[.45,.0275,.012],DEUX=.86,age=l=>l<20?AGE[0]+AGE[1]*l:1+AGE[2]*(l-20);
 const troupe=g=>{const c=x=>SK[x].v,m=age(g.lvl),d=g.sk.includes('dresseur'),l=betes(g),seul=!l.length&&g.sk.includes('bete');if(seul)l.push(['chien',1]);const z=seul?c('bete').taille:1,e=m*(l.length>1?DEUX:1);
  return l.flatMap(([k,n])=>{const P=PETS[k];return Array.from({length:n},(_,j)=>({k,P,j,n,z,ech:z*(d?1.1:1),hp:Math.max(1,Math.round((P.hp+g.lvl*P.hl)*z*e*(d?c('dresseur').hp:1))),garde:P.garde*Math.min(1,e),f:(P.d+g.lvl*P.dl)*z*e*(d?c('dresseur').d:1),a:P.a,v:P.v}))})};
 // ---------- combat
+// A.pv ou B.pv : la vie avec laquelle il arrive, s'il n'est pas en pleine forme (la Fosse sans fin). Rend aussi ce qui reste au premier : pv, et bt ses animaux encore debout
 const simulate=(A,B,sd)=>{const r=rng(sd),ev=[],V=k=>SK[k].v;
- const unit=(g,s)=>{const q=stats(g),l=new Set(g.sk);return{s,g,lvl:g.lvl,hp:q.hp,max:q.hp,f:q.f,a:q.a,v:q.v,w:'',bag:[...g.wp],t:l.has('premier')?-9:r()*5,stun:0,n:{},rage:0,vite:0,sable:0,venin:0,recus:0,bou:l.has('bouclier'),has:k=>l.has(k)}};
+ const unit=(g,s)=>{const q=stats(g),l=new Set(g.sk);return{s,g,lvl:g.lvl,hp:g.pv>0?Math.min(q.hp,g.pv):q.hp,max:q.hp,f:q.f,a:q.a,v:q.v,w:'',bag:[...g.wp],t:l.has('premier')?-9:r()*5,stun:0,n:{},rage:0,vite:0,sable:0,venin:0,recus:0,bou:l.has('bouclier'),has:k=>l.has(k)}};
  const pets=(g,s)=>troupe(g).map((m,i)=>({s,i,pet:1,k:m.k,P:m.P,garde:m.garde,esq:m.P.esq||0,hp:m.hp,max:m.hp,f:m.f,a:m.a,v:m.v,w:'',bag:[],t:3+r()*5+i*1.5,stun:0,n:{},rage:0,vite:0,sable:0,venin:0,recus:0,has:()=>false}));
  const M=[unit(A,0),unit(B,1)],P=[pets(A,0),pets(B,1)],all=[...M,...P[0],...P[1]],debout=s=>P[s].filter(p=>p.hp>0);
  const id=u=>u.pet?'p'+u.s+u.i:'m'+u.s,fois=(u,k)=>u.n[k]=(u.n[k]||0)+1,reste=(u,k,n=1)=>u.has(k)&&(u.n[k]||0)<n;
@@ -161,5 +162,5 @@ const simulate=(A,B,sd)=>{const r=rng(sd),ev=[],V=k=>SK[k].v;
    // l'animal attaque avec lui
    const l=debout(u.s).filter(p=>!p.stun);if(u.has('duo')&&l.length&&u.hp>0&&!fini()&&r()<V('duo').p){ev.push({e:'cap',u:id(u),sk:'duo'});const p=pick(l,r),q=p.P.meute&&l.find(x=>x!==p&&x.k===p.k);hit(p,ad,1,q?{duo:1}:{});if(q&&!fini())hit(q,ad,1,{avec:1})}}
   if(u.sable)u.sable--}
- return{ev,win:M[0].hp/M[0].max>=M[1].hp/M[1].max}};
+ return{ev,win:M[0].hp/M[0].max>=M[1].hp/M[1].max,pv:M[0].hp,bt:betes(A).map(([k])=>[k,P[0].filter(p=>p.k===k&&p.hp>0).length]).filter(x=>x[1])}};
 return{version:5,age,SEULES,WEAPONS,SK,PETS,LOURDE,FORCE,rng,pick,stats,grow,take,offers,offre,code,choix,simulate,betes,troupe,ESPECES,GAINS,POIDS,ENTRAINE}})();

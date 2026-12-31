@@ -14,7 +14,7 @@ const{rng,simulate,offers,offre,code}=REGLES,VR=REGLES.version,hash=CLANS.hash,H
 const RANGS=['Balayeur de sable','Chair à gradins','Mordeur de poussière','Distributeur de gnons','Chouchou du public','Briseur de casques','Terreur des vestiaires','Cauchemar des champions','Idole de marbre','Favori de l’empereur','Demi-dieu du sable','Mythe de l’arène'];
 // ---------- réglages
 const HR=20,HQ=14,TAILLE={r:16,q:64},GRAND=32, // tournoi de rang : 16 places (8es de finale), 32 dès que plus de 16 vrais gladiateurs sont inscrits
- PIECES=[5,10,15,25,40,60],SACRE=150,CREDITS={r:50,q:150},           // tournoi quotidien : sesterces de chaque tour gagné, puis du vainqueur
+ PIECES=[3,5,10,20,35,60],SACRE=150,CREDITS={r:50,q:150},           // tournoi quotidien : sesterces de chaque tour gagné, puis du vainqueur
  NEUFS=6,                                       // combats rendus à celui qui monte de rang
  ACTIF=7;                                       // un joueur absent depuis plus de 7 jours n'est plus inscrit d'office
 // niveaux des brutes du jeu. Rang : du plus faible au plus fort, de plus en plus haut avec le rang. Quotidien : de 1 au niveau du meilleur inscrit + 1, surtout des petits
@@ -39,9 +39,9 @@ const prend=(g,o)=>{const n=g.lvl-g.pending+1;REGLES.take(g,o);(g.dc||={})[n]=co
 const devine=(ds,x)=>{const a=[...(x.wp||[]).map(k=>'wp:'+k),...(x.sk||[]).map(k=>'sk:'+k),...REGLES.betes(x).flatMap(([k,n])=>Array(n).fill('pet:'+k))],o={};for(const n of Object.keys(ds||{}).map(Number).sort((a,b)=>a-b)){if(n>x.lvl)break;const[s,c]=ds[n].split('|'),i=a.indexOf(c);if(i>=0)a.splice(i,1);o[n]=i>=0?c:s}return o};
 const retrouve=g=>{reconstitue(g);if(g.dc)return g;g.dc=devine(g.ds,{...g,lvl:g.lvl-(g.pending||0)});const h=g.hl?.[g.hl.length-1],x=h&&(g.hist||[]).map(y=>y.me).find(m=>m?.lvl===h.lvl);if(x){if(g.md)g.dp=devine(g.ds,x);if(g.lvl<h.lvl&&g.ins>=dernier('q')&&g.tq?.j!==g.ins)g.ph={j:g.ins,g:x}}if(h&&g.lvl===1&&!g.left)g.left=NEUFS;return g};
 const depart=(R=Math.random)=>{const o=[3,3,3];for(let i=0;i<4;i++)o[R()*3|0]++;return o};
-// monter de rang : retour au niveau 1, sans avantage, mais avec NEUFS combats de plus le jour même. neuve : nouvelle destinée, sinon les mêmes choix reviendront
+// monter de rang : retour au niveau 1, sans avantage, mais avec NEUFS combats de plus. neuve : nouvelle destinée, sinon les mêmes choix reviendront
 const peutMonter=g=>!!g.vr&&(g.rg||0)<RANGS.length-1;
-const monte=(g,neuve)=>{if(!peutMonter(g))return false;retrouve(g);g.ph={j:prochain('q'),g:cx?cx.slim(g):null};g.dp=neuve?{}:g.dc;g.dc={};g.left=(g.left||0)+NEUFS;(g.hl||=[]).push({rg:g.rg||0,lvl:g.lvl});g.rg=(g.rg||0)+1;g.vr=0;if(neuve){g.ds={};g.b0=null}g.md=neuve?0:1;const[f,a,v]=g.b0||=depart();
+const monte=(g,neuve)=>{if(!peutMonter(g))return false;retrouve(g);g.ph={j:prochain('q'),g:cx?cx.slim(g):null};g.dp=neuve?{}:g.dc;g.dc={};g.left=(g.left||0)+NEUFS;g.sup=(g.sup||0)+NEUFS;(g.hl||=[]).push({rg:g.rg||0,lvl:g.lvl});g.rg=(g.rg||0)+1;g.vr=0;if(neuve){g.ds={};g.b0=null}g.md=neuve?0:1;const[f,a,v]=g.b0||=depart();
  delete g.pet;delete g.nb;Object.assign(g,{lvl:1,xp:0,hp:60,f,a,v,wp:[],sk:[],bt:[],pending:0,offer:null,foes:null});return true};
 // ---------- tableaux
 const mele=(l,r)=>{for(let i=l.length-1;i>0;i--){const j=r()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}return l},ROM=['','',' II',' III',' IV',' V',' VI',' VII',' VIII',' IX',' X'];

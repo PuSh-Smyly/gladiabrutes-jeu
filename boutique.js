@@ -8,16 +8,18 @@
    - collectives, rangées dans S : toute l'écurie les fait avancer ensemble. Leurs buts grandissent avec le nombre de gladiateurs.
    Une même forme pour les deux porteurs o (g ou S) : cp ou comptes (ce qui a été fait), qjour et qsem ({j, l:[{id, b but, n fait, pris}], bonus, plein}), quetes (palier pris de chaque grande quête).
    Les récompenses vont à toute l'écurie : n'importe quelle brute peut boire la potion gagnée par une autre.
-   Potions : g.plus compte les combats ajoutés aujourd'hui au gladiateur g ; il revient à 0 chaque jour. Chaque gladiateur a sa propre limite, PLUSMAX. */
+   Potions : g.plus compte les combats ajoutés aujourd'hui au gladiateur g ; il revient à 0 chaque jour. Chaque gladiateur a sa propre limite, PLUSMAX.
+   Ces combats en plus (g.sup, ceux qui restent) sont livrés d'abord et ne se perdent pas ; pendant ce temps, les autres reviennent quand même. */
 window.BOUTIQUE=(()=>{
 const I=TENUES.items,PRIX=TENUES.PRIX;
 // ---------- réglages
-const GAINS={victoire:8,defaite:3,tour:10,sacre:50,niveau:5};
+// revus à la baisse le 31 décembre 2026, à la demande de l’auteur : une grande potion doit se mériter (mesure : outils/economie.cjs)
+const GAINS={victoire:5,defaite:2,tour:5,sacre:50,niveau:5};
 // chances par rareté : commune, rare, légendaire
 const COFFRES={bois:{n:'Coffre de bois',prix:120,p:[.80,.18,.02]},bronze:{n:'Coffre de bronze',prix:300,p:[.35,.55,.10]},or:{n:'Coffre d’or',prix:650,p:[0,.60,.40]}};
 const ETAL=[3,2,1];
 // ---------- potions : combats en plus pour un gladiateur, le jour même, PLUSMAX au plus pour chacun. La grande coûte autant qu'une tenue rare, les autres en proportion
-const PLUSMAX=12,POTIONS={2:{n:'Petite potion',prix:PRIX[1]/3},4:{n:'Potion moyenne',prix:PRIX[1]/3*2},6:{n:'Grande potion',prix:PRIX[1]}};
+const PLUSMAX=6,POTIONS={2:{n:'Petite potion',prix:PRIX[1]/3},4:{n:'Potion moyenne',prix:PRIX[1]/3*2},6:{n:'Grande potion',prix:PRIX[1]}};
 // ---------- quêtes : k ce qui est compté, but (nombre, ou but(n) selon le nombre de gladiateurs), e effort (les plus dures reçoivent les plus belles récompenses), si(S,g) : condition pour être proposée, d(b) : le texte
 const tourn=S=>CARRIERE.ouvert(S,'tournoi'),raids=S=>CARRIERE.ouvert(S,'raid'),vetu=(S,g)=>Object.keys(g.look?.t||{}).length||S.tenues.length>2,plus=(n,m=1)=>Math.max(m,Math.ceil(n));
 const INDIV={
@@ -27,27 +29,27 @@ const COLL={
  qjour:[{id:'ej_combats',k:'combats',but:n=>5*n,e:1,d:b=>`Livrer ${b} combats`},{id:'ej_victoires',k:'victoires',but:n=>plus(2.5*n),e:2,d:b=>`Gagner ${b} combats`},{id:'ej_raids',k:'raids',but:1,e:1,d:()=>'Partir en raid tous ensemble',si:raids},{id:'ej_vagues',k:'vagues',but:4,e:2,d:b=>`Repousser ${b} vagues de raid`,si:raids},{id:'ej_boss',k:'boss',but:1,e:4,d:()=>'Vaincre le boss du jour',si:raids},{id:'ej_potions',k:'potions',but:1,e:1,d:()=>'Boire une potion',si:S=>Object.values(S.potions).some(n=>n)},{id:'ej_critiques',k:'critiques',but:n=>4*n,e:2,d:b=>`Placer ${b} coups critiques`},{id:'ej_esquives',k:'esquives',but:n=>8*n,e:1,d:b=>`Esquiver ou parer ${b} coups`},{id:'ej_niveaux',k:'niveaux',but:n=>plus(n/3),e:3,d:b=>b>1?`Gagner ${b} niveaux`:'Gagner un niveau',si:S=>S.gs.some(g=>g.lvl<=6)},{id:'ej_jours',k:'jours',but:n=>plus(n/2),e:3,d:b=>b>1?`Finir les quêtes du jour de ${b} gladiateurs`:'Finir les quêtes du jour d’un gladiateur'}],
  qsem:[{id:'es_combats',k:'combats',but:n=>25*n,e:1,d:b=>`Livrer ${b} combats`},{id:'es_victoires',k:'victoires',but:n=>12*n,e:2,d:b=>`Gagner ${b} combats`},{id:'es_raids',k:'raids',but:4,e:1,d:b=>`Partir ${b} fois en raid`,si:raids},{id:'es_vagues',k:'vagues',but:16,e:2,d:b=>`Repousser ${b} vagues de raid`,si:raids},{id:'es_boss',k:'boss',but:2,e:4,d:b=>`Vaincre ${b} boss de raid`,si:raids},{id:'es_potions',k:'potions',but:3,e:2,d:b=>`Boire ${b} potions`},{id:'es_critiques',k:'critiques',but:n=>18*n,e:2,d:b=>`Placer ${b} coups critiques`},{id:'es_esquives',k:'esquives',but:n=>40*n,e:1,d:b=>`Esquiver ou parer ${b} coups`},{id:'es_niveaux',k:'niveaux',but:n=>plus(n*.8),e:3,d:b=>b>1?`Gagner ${b} niveaux`:'Gagner un niveau',si:S=>S.gs.some(g=>g.lvl<=12)},{id:'es_jours',k:'jours',but:n=>2*n+1,e:3,d:b=>`Finir ${b} fois les quêtes du jour d’un gladiateur`}]};
 // récompenses, de la quête la plus facile à la plus dure, puis celle qui les couronne toutes
-const LOTI={qjour:{l:[{s:10},{s:15},{s:25}],bonus:{p:2}},qsem:{l:[{s:50},{s:80},{p:4}],bonus:{c:'bois'}}},LOTC={qjour:{l:[{s:30},{s:50},{p:2}],bonus:{s:60}},qsem:{l:[{s:150},{p:4},{c:'bronze'},{p:6}],bonus:{c:'or'}}};
+const LOTI={qjour:{l:[{s:5},{s:5},{s:10}],bonus:{s:5}},qsem:{l:[{s:20},{s:30},{s:50}],bonus:{c:'bois'}}},LOTC={qjour:{l:[{s:15},{s:25},{p:2}],bonus:{s:30}},qsem:{l:[{s:80},{s:120},{c:'bronze'},{p:6}],bonus:{c:'or'}}};
 // grandes quêtes, sans limite de temps. gain : s sesterces, c coffre, p potion (2, 4 ou 6 combats), t pièce de tenue réservée aux quêtes (si l'écurie l'a déjà : la moitié de son prix)
 const GRANDI=[
  {id:'sacres',n:'Entrer dans le mythe',k:'sacres',d:b=>b>1?`Remporter ${b} tournois`:'Remporter un tournoi',p:[[1,{c:'bronze'}],[5,{t:'mythe'}],[15,{c:'or'}]]},
  {id:'rangs',n:'De rang en rang',k:'rangs',d:b=>b>1?`Monter ${b} fois de rang`:'Monter de rang',p:[[1,{s:300}],[3,{c:'or'}],[6,{s:2000}],[11,{s:6000}]]},
  {id:'trophees',n:'Les coupes de l’après-midi',k:'trophees',d:b=>b>1?`Gagner ${b} trophées du tournoi quotidien`:'Gagner un trophée du tournoi quotidien',p:[[1,{c:'or'}],[5,{s:1500}],[20,{s:4000}]]},
- {id:'champions',n:'Tombeur de champions',k:'champions',d:b=>b>1?`Battre ${b} champions, ou défendre le titre`:'Battre un champion, ou défendre le titre',p:[[1,{s:150}],[4,{c:'or'}],[12,{s:3000}],[17,{s:8000}]]},
+ {id:'champions',n:'Tombeur de champions',k:'champions',d:b=>b>1?`Battre ${b} champions, ou défendre le titre`:'Battre un champion, ou défendre le titre',p:[[1,{s:80}],[4,{c:'or'}],[12,{s:3000}],[17,{s:8000}]]},
  {id:'tours',n:'Favori des gradins',k:'tours',d:b=>`Gagner ${b} tours de tournoi`,p:[[10,{t:'supporter'}],[40,{c:'bronze'}]]},
- {id:'niveau',n:'La longue route',k:'max',d:b=>`Atteindre le niveau ${b}`,p:[[5,{s:100}],[10,{t:'tortue'}],[20,{c:'or'}]]},
- {id:'victoires',n:'Collection de gnons',k:'victoires',d:b=>`Gagner ${b} combats`,p:[[5,{t:'fleurs'}],[25,{s:80}],[100,{c:'bronze'}],[300,{c:'or'}]]},
+ {id:'niveau',n:'La longue route',k:'max',d:b=>`Atteindre le niveau ${b}`,p:[[5,{s:50}],[10,{t:'tortue'}],[20,{c:'or'}]]},
+ {id:'victoires',n:'Collection de gnons',k:'victoires',d:b=>`Gagner ${b} combats`,p:[[5,{t:'fleurs'}],[25,{s:40}],[100,{c:'bronze'}],[300,{c:'or'}]]},
  {id:'defaites',n:'Le vrai courage',k:'defaites',d:b=>`Perdre ${b} combats sans se vexer`,p:[[15,{t:'chaussettes'}],[60,{c:'bronze'}]]},
- {id:'critiques',n:'Là où ça fait mal',k:'critiques',d:b=>`Placer ${b} coups critiques`,p:[[50,{s:60}],[250,{s:150}],[1000,{c:'bronze'}]]},
- {id:'tenue',n:'Toujours présentable',k:'habilles',d:b=>`Livrer ${b} combats avec une pièce de tenue`,p:[[10,{s:40}],[60,{s:120}],[200,{c:'bronze'}]]},
- {id:'complets',n:'Assorti de la tête aux pieds',k:'complets',d:b=>b>1?`Gagner ${b} combats en panoplie complète`:'Gagner un combat en panoplie complète',p:[[1,{s:80}],[15,{s:200}],[60,{c:'or'}]]}];
+ {id:'critiques',n:'Là où ça fait mal',k:'critiques',d:b=>`Placer ${b} coups critiques`,p:[[50,{s:30}],[250,{s:80}],[1000,{c:'bronze'}]]},
+ {id:'tenue',n:'Toujours présentable',k:'habilles',d:b=>`Livrer ${b} combats avec une pièce de tenue`,p:[[10,{s:20}],[60,{s:60}],[200,{c:'bronze'}]]},
+ {id:'complets',n:'Assorti de la tête aux pieds',k:'complets',d:b=>b>1?`Gagner ${b} combats en panoplie complète`:'Gagner un combat en panoplie complète',p:[[1,{s:40}],[15,{s:100}],[60,{c:'or'}]]}];
 const GRANDC=[
- {id:'e_boss',n:'Chasseurs de boss',k:'boss',d:b=>b>1?`Vaincre ${b} boss de raid`:'Vaincre un boss de raid',p:[[1,{s:150}],[5,{c:'bronze'}],[20,{c:'or'}],[50,{s:4000}]]},
- {id:'e_raids',n:'Tous dans la fosse',k:'raids',d:b=>`Partir ${b} fois en raid`,p:[[5,{s:150}],[20,{p:6}],[60,{c:'or'}]]},
- {id:'e_taille',n:'On se serre un peu',k:'taille',d:b=>`Réunir ${b} gladiateurs`,p:[[2,{s:50}],[3,{p:4}],[5,{c:'bronze'}],[8,{c:'or'}],[12,{s:3000}]]},
- {id:'e_niveaux',n:'La force du groupe',k:'cumul',d:b=>`Cumuler ${b} niveaux dans l’écurie`,p:[[10,{s:100}],[30,{c:'bois'}],[75,{c:'bronze'}],[150,{c:'or'}]]},
- {id:'e_combats',n:'Une écurie qui cogne',k:'combats',d:b=>`Livrer ${b} combats`,p:[[50,{s:150}],[250,{c:'bronze'}],[1000,{c:'or'}],[3000,{s:3000}]]},
- {id:'e_pieces',n:'Garde-robe',k:'pieces',d:b=>`Posséder ${b} pièces de tenue`,p:[[5,{s:100}],[20,{c:'bronze'}],[45,{c:'or'}]]},
+ {id:'e_boss',n:'Chasseurs de boss',k:'boss',d:b=>b>1?`Vaincre ${b} boss de raid`:'Vaincre un boss de raid',p:[[1,{s:100}],[5,{c:'bronze'}],[20,{c:'or'}],[50,{s:4000}]]},
+ {id:'e_raids',n:'Tous dans la fosse',k:'raids',d:b=>`Partir ${b} fois en raid`,p:[[5,{s:80}],[20,{p:6}],[60,{c:'or'}]]},
+ {id:'e_taille',n:'On se serre un peu',k:'taille',d:b=>`Réunir ${b} gladiateurs`,p:[[2,{s:30}],[3,{p:2}],[5,{c:'bronze'}],[8,{c:'or'}],[12,{s:3000}]]},
+ {id:'e_niveaux',n:'La force du groupe',k:'cumul',d:b=>`Cumuler ${b} niveaux dans l’écurie`,p:[[10,{s:50}],[30,{c:'bois'}],[75,{c:'bronze'}],[150,{c:'or'}]]},
+ {id:'e_combats',n:'Une écurie qui cogne',k:'combats',d:b=>`Livrer ${b} combats`,p:[[50,{s:80}],[250,{c:'bronze'}],[1000,{c:'or'}],[3000,{s:3000}]]},
+ {id:'e_pieces',n:'Garde-robe',k:'pieces',d:b=>`Posséder ${b} pièces de tenue`,p:[[5,{s:50}],[20,{c:'bronze'}],[45,{c:'or'}]]},
  {id:'e_panoplies',n:'Grand couturier',k:'panoplies',d:b=>b>1?`Compléter ${b} panoplies`:'Compléter une panoplie',p:[[1,{c:'bronze'}],[4,{s:1500}],[9,{s:5000}]]},
  {id:'e_soif',n:'Grande soif',k:'potions',d:b=>`Boire ${b} potions`,p:[[3,{p:2}],[20,{p:6}],[75,{c:'or'}]]}];
 // ---------- les deux porteurs de quêtes : un gladiateur, ou l'écurie entière (la partie S)
@@ -106,7 +108,7 @@ const prendQuete=(S,o,id)=>{const q=QUETES(o).find(x=>x.id===id);if(!q||!mur(o,q
 const prendTout=(S,l)=>{const r=[];for(const o of l){if(!tous(o)&&bienvenue(S).some(x=>x.ok&&x.g===o))r.push(prendBienv(S,o.id));r.push(...ramasse(S,o,'qjour'),...ramasse(S,o,'qsem'));for(const q of QUETES(o))for(let c;c=prendQuete(S,o,q.id);)r.push(c)}return r};
 // potions : la potion doit tenir entière sous la limite du jour
 const bu=g=>g.plus||0,peutBoire=(S,g,p)=>S.potions[p]>0&&bu(g)+ +p<=PLUSMAX;
-const boit=(S,g,p)=>{if(!peutBoire(S,g,p))return false;S.potions[p]--;g.plus=bu(g)+ +p;g.left+= +p;compte(S,g,'potions');return true};
+const boit=(S,g,p)=>{if(!peutBoire(S,g,p))return false;S.potions[p]--;g.plus=bu(g)+ +p;g.left+= +p;g.sup=(g.sup||0)+ +p;compte(S,g,'potions');return true};
 // baptême du sable : une grande potion, une seule fois par gladiateur, pour ses BIENV premiers combats livrés le jour de son arrivée (g.ne : jour d'arrivée, g.bv : prise ou expirée)
 const BIENV=6,expire=(g,j)=>{if(g.ne&&!g.bv&&g.ne!==j&&(g.w||0)+(g.l||0)<BIENV)g.bv=1},bienvenue=S=>S.gs.filter(g=>g.ne&&!g.bv).map(g=>{const n=Math.min(BIENV,(g.w||0)+(g.l||0));return{g,n,ok:n>=BIENV}}),prendBienv=(S,id)=>{const x=bienvenue(S).find(x=>x.g.id===id);if(!x?.ok)return null;x.g.bv=1;return donne(S,{p:6})};
 // récompenses à prendre : pour une page de quêtes d'un porteur, pour lui, pour tous les gladiateurs, pour tout
