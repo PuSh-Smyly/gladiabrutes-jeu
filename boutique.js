@@ -19,7 +19,7 @@ const GAINS={victoire:5,defaite:2,tour:5,sacre:50,niveau:5};
 const COFFRES={bois:{n:'Coffre de bois',prix:120,p:[.80,.18,.02]},bronze:{n:'Coffre de bronze',prix:300,p:[.35,.55,.10]},or:{n:'Coffre d’or',prix:650,p:[0,.60,.40]}};
 const ETAL=[3,2,1];
 // ---------- potions : combats en plus pour un gladiateur, le jour même, PLUSMAX au plus pour chacun. La grande coûte autant qu'une tenue rare, les autres en proportion
-const PLUSMAX=6,POTIONS={2:{n:'Petite potion',prix:PRIX[1]/3},4:{n:'Potion moyenne',prix:PRIX[1]/3*2},6:{n:'Grande potion',prix:PRIX[1]}};
+const PLUSMAX=8,POTIONS={2:{n:'Petite potion',prix:PRIX[1]/3},4:{n:'Potion moyenne',prix:PRIX[1]/3*2},6:{n:'Grande potion',prix:PRIX[1]}};
 // ---------- quêtes : k ce qui est compté, but (nombre, ou but(n) selon le nombre de gladiateurs), e effort (les plus dures reçoivent les plus belles récompenses), si(S,g) : condition pour être proposée, d(b) : le texte
 const tourn=S=>CARRIERE.ouvert(S,'tournoi'),raids=S=>CARRIERE.ouvert(S,'raid'),vetu=(S,g)=>Object.keys(g.look?.t||{}).length||S.tenues.length>2,plus=(n,m=1)=>Math.max(m,Math.ceil(n));
 const INDIV={
