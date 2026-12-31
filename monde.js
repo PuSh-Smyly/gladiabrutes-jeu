@@ -19,4 +19,6 @@ const lis=async()=>{const s=await M.db.collection('brutes').limit(1000).get();re
 // partie recommencée : ses anciens gladiateurs quittent les classements
 // sur : prévient si l'effacement n'a pas pu se faire (compte supprimé)
 const vide=async sur=>{clearTimeout(t);dernier='';M.l=M.l.filter(x=>x.u!==M.uid);if(M.db)try{await M.db.doc('brutes/'+M.uid).delete()}catch(e){if(sur)throw e;console.warn('classement',e)}};
-return{M,vide,lis,tous:()=>tous().map(x=>({...x,moi:x.u===M.uid})),init:c=>cx=c,brancher(db,uid){M.db=db;if(db){M.uid=uid;sync();charge()}cx.maj()},sync,charge,rang}})();
+// un seul gladiateur d'un joueur, tel qu'il est aujourd'hui (liens de défi) ; null s'il n'existe plus
+const brute=async(u,id)=>{const s=await M.db.doc('brutes/'+u).get();return s.exists?lit(u,s.data()?.l,num(s.data()?.m,1e14)).find(x=>x.id===u+'|'+id)||null:null};
+return{M,vide,lis,envoie,brute,tous:()=>tous().map(x=>({...x,moi:x.u===M.uid})),init:c=>cx=c,brancher(db,uid){M.db=db;if(db){M.uid=uid;sync();charge()}cx.maj()},sync,charge,rang}})();

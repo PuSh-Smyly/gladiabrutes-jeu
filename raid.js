@@ -25,8 +25,8 @@ const PLACES=3,PRIX=[100,100,200,300,400,500,700,800,1000];
 const prix=n=>PRIX[n-PLACES]||0,gain=(vagues,p)=>round(REGLAGES.credits.slice(0,vagues).reduce((a,b)=>a+b,0)*(1+(p-1)*REGLAGES.parPalier));
 // difficulté du raid : elle suit le niveau de l'écurie (60 % le meilleur, 40 % la moyenne) et, un peu, le nombre de gladiateurs attendu à ce niveau.
 // Une équipe de niveau égal gagne environ une fois sur deux ; un champion entouré de débutants perd. En dessous de MINI, le raid ne s'adoucit plus : les débutants perdent.
-// plus l'écurie a d'animaux, plus les vagues sont fortes : 0,84 sans aucun, 1,12 au plus
-const fauves=G=>min(1.12,.84+.105*G.reduce((a,g)=>a+REGLES.betes(g).reduce((b,[k,n])=>b+n*[1,1.7,2.3][ANIMAUX[k].rar],0),0)/G.length);
+// plus l'écurie a d'animaux, et plus ils sont grands, plus les vagues sont fortes : 0,8 sans aucun, 1,12 au plus
+const fauves=G=>min(1.12,.8+.115*G.reduce((a,g)=>a+min(1,REGLES.age(g.lvl))*REGLES.betes(g).reduce((b,[k,n])=>b+n*[1,1.7,2.3][ANIMAUX[k].rar],0),0)/G.length);
 const MINI=1.5,force=G=>{const l=G.map(g=>g.lvl),m=l.reduce((a,b)=>a+b,0)/l.length,L=.6*max(...l)+.4*m,n=max(3,.7*G.length+.3*min(9,3+L*.25)),N=n*Math.pow(n/6,.15),p=min(60,max(MINI,N*(.115*L-.14)));return{p:p*fauves(G),niv:round((p/N+.14)/.115),moy:m}};
 // ---------- le raid
 const cree=(G,boss,p,graine)=>{const r=rng(graine),B=BOSS[boss],L=REGLAGES.niveau(p),U=[],vols=[],zones=[];let nid=0,ev=[],file=[],iv=-1,attente=0,tv=0,fini=false,gagne=false,passees=0,t=0;

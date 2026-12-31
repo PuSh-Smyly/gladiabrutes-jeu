@@ -13,18 +13,21 @@ const grow=g=>{g.lvl++;g.hp+=6;for(const k of g.sk){const c=SK[k]?.croit;if(c)g[
 // les animaux d'un gladiateur : [[espèce, nombre], …], deux espèces au plus, chacune jusqu'à son maximum. Lit aussi les anciennes parties (pet, nb)
 const ESPECES=2,betes=g=>{const vu=new Set;return(Array.isArray(g.bt)?g.bt:g.pet?[[g.pet,g.nb]]:[]).map(x=>[ANCIENS[x?.[0]]||String(x?.[0]),x?.[1]]).filter(([k])=>Object.hasOwn(PETS,k)&&!vu.has(k)&&vu.add(k)).slice(0,ESPECES).map(([k,n])=>[k,Math.max(1,Math.min(PETS[k].max,n|0||1))])};
 const take=(g,x)=>{if(x.k==='wp')g.wp.push(x.id);else if(x.k==='sk'){g.sk.push(x.id);const c=SK[x.id].croit;if(c)g[c[0]]+=c[1]}else if(x.k==='pet'){const l=betes(g),e=l.find(b=>b[0]===x.id);if(e)e[1]=Math.min(PETS[x.id].max,e[1]+1);else if(l.length<ESPECES)l.push([x.id,1]);delete g.pet;delete g.nb;g.bt=l}else g[x.k]+=x.k==='hp'?18:3};
-// taux d'obtention : à chaque niveau, une statistique et un objet. Part de chaque type d'objet, puis poids selon la rareté (commune, rare, légendaire)
+// taux d'obtention : à chaque niveau, une statistique, puis un objet ou une autre statistique (SEULES). Part de chaque type d'objet, puis poids selon la rareté (commune, rare, légendaire)
 // les quatre capacités d'entraînement (croit) ont leur propre tirage à chaque niveau, selon le nombre déjà acquis : 0, 1, 2, puis plus jamais (3 au plus)
 const ENTRAINE=[.22,.055,.03,0];
 const GAINS={arme:.45,capa:.45,animal:.10},POIDS=[6,3,1],COMPAGNON=.6;
+// SEULES : chances que le niveau ne propose que des statistiques, deux différentes (décidé par l’auteur le 31 décembre 2026)
+const SEULES=.45;
 const poids=(g,k)=>{const c=SK[k];if(c.croit||g.sk.includes(k)||(c.veut&&!betes(g).length))return 0;let p=POIDS[c.rar];if(c.arme&&!g.wp.some(w=>c.arme.includes(WEAPONS[w].fam)))p*=.35;if(k==='titan'&&!g.wp.some(w=>LOURDE(WEAPONS[w])))p*=.35;return p};
 const tire=(l,r)=>{let t=l.reduce((a,x)=>a+x[1],0)*r();for(const[k,p]of l)if((t-=p)<0)return k;return l[0][0]};
 const STATS=[{k:'f',n:'+3 force',txt:'cogne plus fort'},{k:'a',n:'+3 agilité',txt:'touche et esquive mieux'},{k:'v',n:'+3 vitesse',txt:'agit plus souvent'},{k:'hp',n:'+18 vie',txt:'tient plus longtemps'}];
 const offers=(g,R=Math.random)=>{const o=[],st=STATS;
  const w=Object.keys(WEAPONS).filter(k=>!g.wp.includes(k)).map(k=>[k,POIDS[WEAPONS[k].rar]]),s=Object.keys(SK).map(k=>[k,poids(g,k)]).filter(x=>x[1]);
  const e=Object.keys(SK).filter(k=>SK[k].croit),a=e.filter(k=>g.sk.includes(k)).length;if(R()<(ENTRAINE[a]||0)){const k=pick(e.filter(k=>!g.sk.includes(k)),R);o.push({k:'sk',id:k,n:SK[k].n,rar:SK[k].rar,txt:SK[k].txt})}
- // deux choix seulement : d'abord une statistique, puis une arme, une capacité ou un animal
- for(let n=0;!o.length&&n<60;n++){const r=R();let x;
+ // deux choix seulement : d'abord une statistique, puis une arme, une capacité, un animal… ou une autre statistique
+ const seul=!o.length&&R()<SEULES;
+ for(let n=0;!seul&&!o.length&&n<60;n++){const r=R();let x;
   if(r<GAINS.arme){if(w.length){const k=tire(w,R);x={k:'wp',id:k,n:WEAPONS[k].n,rar:WEAPONS[k].rar,txt:'arme, '+WEAPONS[k].txt}}}
   else if(r<GAINS.arme+GAINS.capa){if(s.length){const k=tire(s,R);x={k:'sk',id:k,n:SK[k].n,rar:SK[k].rar,txt:SK[k].txt}}}
   else x=gainAnimal(g,R);
@@ -41,12 +44,15 @@ const code=o=>o.id?o.k+':'+o.id:o.k,offre=(g,c)=>{const[k,id]=String(c).split(':
 // choix d'un adversaire : au hasard, mais il laisse rarement passer une capacité d'entraînement
 const choix=(l,R=Math.random)=>{const e=l.find(x=>x.k==='sk'&&SK[x.id].croit);return e&&R()<.8?e:pick(l,R)};
 // ses animaux au combat, un par un : espèce, rang dans l'espèce (j), taille et statistiques. Sans animal, « Ami des bêtes » amène un petit chien errant
-const troupe=g=>{const c=x=>SK[x].v,d=g.sk.includes('dresseur'),l=betes(g),seul=!l.length&&g.sk.includes('bete');if(seul)l.push(['chien',1]);const z=seul?c('bete').taille:1;
- return l.flatMap(([k,n])=>{const P=PETS[k];return Array.from({length:n},(_,j)=>({k,P,j,n,z,ech:z*(d?1.1:1),hp:Math.round((P.hp+g.lvl*P.hl)*z*(d?c('dresseur').hp:1)),f:(P.d+g.lvl*P.dl)*z*(d?c('dresseur').d:1),a:P.a,v:P.v}))})};
+// un animal grandit avec son maître : jeune et prudent au début, à pleine force au niveau 20, puis toujours un peu plus fort. AGE : [au niveau 0, par niveau jusqu'à 20, par niveau ensuite]
+// DEUX : quand il a deux espèces, elles se gênent : vie, attaque et garde de chaque animal sont réduites
+const AGE=[.45,.0275,.012],DEUX=.86,age=l=>l<20?AGE[0]+AGE[1]*l:1+AGE[2]*(l-20);
+const troupe=g=>{const c=x=>SK[x].v,m=age(g.lvl),d=g.sk.includes('dresseur'),l=betes(g),seul=!l.length&&g.sk.includes('bete');if(seul)l.push(['chien',1]);const z=seul?c('bete').taille:1,e=m*(l.length>1?DEUX:1);
+ return l.flatMap(([k,n])=>{const P=PETS[k];return Array.from({length:n},(_,j)=>({k,P,j,n,z,ech:z*(d?1.1:1),hp:Math.max(1,Math.round((P.hp+g.lvl*P.hl)*z*e*(d?c('dresseur').hp:1))),garde:P.garde*Math.min(1,e),f:(P.d+g.lvl*P.dl)*z*e*(d?c('dresseur').d:1),a:P.a,v:P.v}))})};
 // ---------- combat
 const simulate=(A,B,sd)=>{const r=rng(sd),ev=[],V=k=>SK[k].v;
  const unit=(g,s)=>{const q=stats(g),l=new Set(g.sk);return{s,g,lvl:g.lvl,hp:q.hp,max:q.hp,f:q.f,a:q.a,v:q.v,w:'',bag:[...g.wp],t:l.has('premier')?-9:r()*5,stun:0,n:{},rage:0,vite:0,sable:0,venin:0,recus:0,bou:l.has('bouclier'),has:k=>l.has(k)}};
- const pets=(g,s)=>troupe(g).map((m,i)=>({s,i,pet:1,k:m.k,P:m.P,esq:m.P.esq||0,hp:m.hp,max:m.hp,f:m.f,a:m.a,v:m.v,w:'',bag:[],t:3+r()*5+i*1.5,stun:0,n:{},rage:0,vite:0,sable:0,venin:0,recus:0,has:()=>false}));
+ const pets=(g,s)=>troupe(g).map((m,i)=>({s,i,pet:1,k:m.k,P:m.P,garde:m.garde,esq:m.P.esq||0,hp:m.hp,max:m.hp,f:m.f,a:m.a,v:m.v,w:'',bag:[],t:3+r()*5+i*1.5,stun:0,n:{},rage:0,vite:0,sable:0,venin:0,recus:0,has:()=>false}));
  const M=[unit(A,0),unit(B,1)],P=[pets(A,0),pets(B,1)],all=[...M,...P[0],...P[1]],debout=s=>P[s].filter(p=>p.hp>0);
  const id=u=>u.pet?'p'+u.s+u.i:'m'+u.s,fois=(u,k)=>u.n[k]=(u.n[k]||0)+1,reste=(u,k,n=1)=>u.has(k)&&(u.n[k]||0)<n;
  const soigne=(u,x)=>{x=Math.max(1,Math.round(x));u.hp=Math.min(u.max,u.hp+x);return u.hp/u.max};
@@ -130,7 +136,7 @@ const simulate=(A,B,sd)=>{const r=rng(sd),ev=[],V=k=>SK[k].v;
     if(eff==='vie')soigne(u,u.max*q.soin*mieux);else if(eff==='mal')u.hp=Math.max(1,u.hp-Math.round(u.max*q.mal));else u[eff]=q.tours+1;ev.push({e:'boit',u:id(u),sk:'mystere',eff,hp:u.hp/u.max});if(eff!=='rage'&&eff!=='vite')continue}
    // filet : l'adversaire perd ses prochains tours
    if(reste(u,'filets',V('filets').n)&&!ad.stun&&r()<V('filets').p){fois(u,'filets');const ok=r()<V('filets').hit;ev.push({e:'filet',u:id(u),v:id(ad),ok,sk:'filets'});if(ok){ad.stun=V('filets').tours;ad.pris=true}}}
-  const cible=()=>{const l=debout(1-u.s);return l.length&&r()<Math.min(.62,1-l.reduce((a,p)=>a*(1-p.P.garde),1))?pick(l,r):M[1-u.s]};
+  const cible=()=>{const l=debout(1-u.s);return l.length&&r()<Math.min(.62,1-l.reduce((a,p)=>a*(1-p.garde),1))?pick(l,r):M[1-u.s]};
   // l'arme en main : il la garde, la lance sur l'adversaire (puis se bat à mains nues), ou en change
   const ars=u.has('arsenal');
   if(!u.pet&&u.w&&u.tours>0){const W=WEAPONS[u.w],vole=W.lance||u.w==='filet';
@@ -156,4 +162,4 @@ const simulate=(A,B,sd)=>{const r=rng(sd),ev=[],V=k=>SK[k].v;
    const l=debout(u.s).filter(p=>!p.stun);if(u.has('duo')&&l.length&&u.hp>0&&!fini()&&r()<V('duo').p){ev.push({e:'cap',u:id(u),sk:'duo'});const p=pick(l,r),q=p.P.meute&&l.find(x=>x!==p&&x.k===p.k);hit(p,ad,1,q?{duo:1}:{});if(q&&!fini())hit(q,ad,1,{avec:1})}}
   if(u.sable)u.sable--}
  return{ev,win:M[0].hp/M[0].max>=M[1].hp/M[1].max}};
-return{version:4,WEAPONS,SK,PETS,LOURDE,FORCE,rng,pick,stats,grow,take,offers,offre,code,choix,simulate,betes,troupe,ESPECES,GAINS,POIDS,ENTRAINE}})();
+return{version:5,age,SEULES,WEAPONS,SK,PETS,LOURDE,FORCE,rng,pick,stats,grow,take,offers,offre,code,choix,simulate,betes,troupe,ESPECES,GAINS,POIDS,ENTRAINE}})();
