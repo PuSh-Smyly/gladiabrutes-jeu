@@ -449,7 +449,7 @@ const DEFI=(()=>{
   modal(tete('Défi',win?`Tu as battu ${n} !`:`${n} l’emporte`,g,win?'Et avec un gladiateur prêté. Maintenant, crée le tien : à chaque niveau, il gagnera en force, et parfois une arme ou un animal.':'Ton gladiateur était prêté : ça ne compte pas. Crée le tien, entraîne-le, et prends ta revanche.')+`<button class="go" data-a="defifin">Créer mon gladiateur</button><button data-a="defiencore">Recommencer le combat</button>`)};
  const va=id=>{const B_=D.x.g,A=S.gs.find(y=>y.id===id)||(D.pret=slim(foe(B_.lvl)));D.qui=id;$('modal').hidden=true;const r=simulate(A,B_,seed());play(A,B_,{...r,seul:!S.gs.length},S.gs.length?'Combat amical, sans gain':'Avec un gladiateur prêté pour l’occasion',false,lieu(),()=>apres(r.win))};
  // cherche la fiche dès que le serveur répond ; le jeu est encore en train de se charger la plupart du temps
- const attends=ms=>new Promise(r=>setTimeout(r,ms)),libre=()=>!$('load')&&$('fight').hidden&&$('raid').hidden;
+ const attends=ms=>new Promise(r=>setTimeout(r,ms)),libre=()=>(!$('load')||$('load').dataset.ko)&&$('fight').hidden&&$('raid').hidden; // ko : téléphone sans 3D, le combat se joue sans images
  const accueille=async()=>{if(!D.etat)return;const t0=Date.now(),e=D.etat;let dit=false;for(;;){if(D.etat!==e)return;if(MONDE.M.db&&(ready||Date.now()-t0>8000))try{D.x=await MONDE.brute(e.u,e.g);break}catch{}
    if(libre()&&!dit){dit=true;modal('<div class="nouv"><h2>Un défi t’attend</h2><p>On va chercher ton adversaire…</p></div>')}if(Date.now()-t0>25e3)break;await attends(300)}
   while(!libre()||(!dit&&!$('modal').hidden))await attends(200);if(D.etat!==e)return;
@@ -745,7 +745,7 @@ Object.assign(act,{c_essayer(k){$('modal').hidden=true;act.bout('vest');coin=Obj
 const start=d=>{if(d?.tab)tab=d.tab=='vestiaire'?'loge':d.tab;if(bouts[d?.vue2])vue2=d.vue2;CLAN.reprend(d?.clan);if(d?.draft)draft={...d.draft,look:look3(d.draft.look)};render()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({tab,draft,vue2,clan:CLAN.etat()}));
 hot?.ready?hot.ready(start):start(hot?.data);render();connect();
-A3D.init(p=>{$('lbar').style.width=p*100+'%'}).then(()=>{$('load').remove();if($('fight').hidden)mount();if(relie&&!DEFI.enCours())annonce()}).catch(e=>{console.error(e);$('ltxt').textContent='Les gladiateurs 3D n’ont pas pu se charger. Recharge la page pour réessayer.'});
+A3D.init(p=>{$('lbar').style.width=p*100+'%'}).then(()=>{$('load').remove();if($('fight').hidden)mount();if(relie&&!DEFI.enCours())annonce()}).catch(e=>{console.error(e);$('load').dataset.ko=1;$('ltxt').textContent='Les gladiateurs 3D n’ont pas pu se charger. Recharge la page pour réessayer.'});
 DEFI.accueille();
 window.JEU={defi:()=>DEFI.enCours(),connect,modal,save,lie:()=>ready,pousse:()=>{clearTimeout(timer);return push()},action:(k,f)=>act[k]=f,S:()=>S,TN,CA,B,ouv,render,act:(k,...a)=>act[k](...a),retour:()=>!$('modal').hidden?($('mbody').querySelector('[data-a=close],[data-a=reglages],[data-a=compte]')?.click(),true):!$('ret').hidden?(act.retour(),true):false};
 window.__test={TN,MONDE,tourVu,render,act,simulate,foe,S:()=>S,CLAN,render,save};
